@@ -1,6 +1,7 @@
 # Intelligent Consent Manager (ICM)
 
-A **Python + Django + SQLite** web application with **Hybrid AI/ML & LLM integration**, built from the *Software Requirements Specification for Intelligent Consent Manager (Version 1.0)* (Prepared by Mohibur Rahman, Nirmali Saikia, and Mrinabh Baruah).
+A **Python + Django + SQLite** web application with **Hybrid AI/ML & LLM integration**,  Intelligent Consent Manager (Version 1.0)* (Prepared by Nirmali Saikia).
+Live Demo Link (https://intelligent-consent-manager.vercel.app)
 
 ---
 
