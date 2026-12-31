@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: intelligent-consent-manager
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_icm
+    startCommand: gunicorn icm_project.wsgi:application
+    envVars:
+      - key: ICM_DEBUG
+        value: "False"
+      - key: ICM_SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.12.7"
