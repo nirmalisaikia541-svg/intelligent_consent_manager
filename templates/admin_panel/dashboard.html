@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+  <div>
+    <h2 style="margin:0;">Administrator Dashboard (FR-11)</h2>
+    <p class="muted" style="margin:0;">System-wide consent metrics, governance overview, and recent audit activity.</p>
+  </div>
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <a href="{% url 'admin_panel:purposes' %}" class="btn btn-primary btn-sm">Manage Purposes</a>
+    <a href="{% url 'admin_panel:records' %}" class="btn btn-secondary btn-sm">View All Consent Records</a>
+    <a href="{% url 'admin_panel:audit_logs' %}" class="btn btn-secondary btn-sm">Full Audit Log</a>
+  </div>
+</div>
+
+<div class="grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Total Users</div>
+    <div class="stat-value">{{ total_users }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Consent Records</div>
+    <div class="stat-value">{{ total_records }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Granted Consents</div>
+    <div class="stat-value" style="color: var(--success);">{{ granted_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Withdrawn Consents</div>
+    <div class="stat-value" style="color: var(--warning);">{{ withdrawn_count }}</div>
+  </div>
+</div>
+
+<div class="grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Denied Consents</div>
+    <div class="stat-value" style="color: var(--danger);">{{ denied_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Not Decided Records</div>
+    <div class="stat-value">{{ not_decided_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Purposes</div>
+    <div class="stat-value">{{ total_purposes }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">ML Classifier CV Accuracy</div>
+    <div class="stat-value" style="color: var(--primary);">{{ ml_metrics.cv_accuracy_pct }}%</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Recent System Activities</h3>
+  {% if recent_activities %}
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Resource</th>
+          <th>Status</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_activities %}
+          <tr>
+            <td>{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+            <td>{{ log.actor_username }}</td>
+            <td><code>{{ log.action }}</code></td>
+            <td>{{ log.resource }}</td>
+            <td><span class="badge badge-{{ log.status }}">{{ log.status }}</span></td>
+            <td>{{ log.details }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No audit activity recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

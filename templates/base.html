@@ -1,0 +1,63 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Intelligent Consent Manager{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+</head>
+<body>
+  <header class="navbar">
+    <a href="{% url 'home' %}" class="brand">
+      <span>Intelligent Consent Manager</span>
+      <span class="brand-pill">AI + SRS v1.0</span>
+    </a>
+
+    <nav class="nav-links">
+      {% if user.is_authenticated %}
+        <a href="{% url 'consent:dashboard' %}">Consent Dashboard</a>
+        <a href="{% url 'consent:history' %}">Consent History</a>
+        <a href="{% url 'permission_engine:verify' %}">Permission Engine</a>
+        <a href="{% url 'permission_engine:analyzer' %}">AI Policy Analyzer</a>
+        <a href="{% url 'audit:my_logs' %}">My Audit Logs</a>
+        {% if user.is_admin_role %}
+          <a href="{% url 'admin_panel:dashboard' %}">Admin Dashboard</a>
+          <a href="{% url 'admin_panel:purposes' %}">Manage Purposes</a>
+          <a href="{% url 'admin_panel:records' %}">All Records</a>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'home' %}">Home</a>
+        <a href="{% url 'accounts:login' %}">Login</a>
+        <a href="{% url 'accounts:register' %}">Register</a>
+      {% endif %}
+    </nav>
+
+    {% if user.is_authenticated %}
+      <div class="nav-user">
+        <span>{{ user.username }} <strong>({{ user.role }})</strong></span>
+        <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+        </form>
+      </div>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="message {{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    Intelligent Consent Manager (ICM) &bull; Built on Django, SQLite &amp; Hybrid ML/LLM Risk Analysis
+  </footer>
+</body>
+</html>

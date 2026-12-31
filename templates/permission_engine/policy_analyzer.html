@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}AI Policy Analyzer | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+    <div>
+      <h2 style="margin:0;">AI/ML &amp; LLM Privacy Policy &amp; Consent Analyzer</h2>
+      <p class="muted" style="margin:0.25rem 0 0 0;">
+        ML Model: <strong>{{ ml_metrics.algorithm }}</strong> &bull;
+        5-Fold CV Accuracy: <strong>{{ ml_metrics.cv_accuracy_pct }}%</strong> ({{ ml_metrics.training_samples }} labeled clauses)
+      </p>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <a href="?sample=high_risk" class="btn btn-danger btn-sm">Load High-Risk Sample</a>
+      <a href="?sample=moderate" class="btn btn-warning btn-sm">Load Moderate Sample</a>
+      <a href="?sample=low_risk" class="btn btn-success btn-sm">Load Privacy-First Sample</a>
+    </div>
+  </div>
+
+  <form method="post" style="margin-top: 1rem;">
+    {% csrf_token %}
+    <div class="grid-2">
+      <div>
+        <label for="policy_title">Policy / App Name</label>
+        <input type="text" name="policy_title" id="policy_title" value="{{ policy_title }}" placeholder="e.g., ShopFast Cookie Banner" />
+      </div>
+      <div>
+        <label for="provider">LLM Provider (Optional — works offline too)</label>
+        <select name="provider" id="provider">
+          <option value="auto" {% if provider == "auto" %}selected{% endif %}>Auto (Env Key or Offline ML Fallback)</option>
+          <option value="gemini" {% if provider == "gemini" %}selected{% endif %}>Google Gemini API</option>
+          <option value="openai" {% if provider == "openai" %}selected{% endif %}>OpenAI API</option>
+          <option value="offline" {% if provider == "offline" %}selected{% endif %}>Offline ML + Heuristic Only</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="api_key">Optional Gemini / OpenAI API Key (leave blank for Offline ML + Heuristic mode)</label>
+    <input type="password" name="api_key" id="api_key" placeholder="Optional API key (never saved to database)" autocomplete="off" />
+
+    <label for="policy_text">Privacy Policy or Cookie Consent Banner Text</label>
+    <textarea
+      name="policy_text"
+      id="policy_text"
+      rows="6"
+      placeholder="Paste privacy policy clauses or cookie banner text here..."
+      required
+    >{{ policy_text }}</textarea>
+
+    <button type="submit" class="btn btn-primary">Analyze Risk &amp; Dark Patterns</button>
+  </form>
+</div>
+
+{% if analysis_result %}
+  <div class="grid-4">
+    <div class="stat-card">
+      <div class="stat-label">Overall Risk Score</div>
+      <div class="stat-value">{{ analysis_result.overall_risk_score }}/100</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Risk Level</div>
+      <div class="stat-value"><span class="badge badge-{{ analysis_result.risk_level }}" style="font-size:1rem;">{{ analysis_result.risk_level }}</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Dark Patterns Found</div>
+      <div class="stat-value">{{ analysis_result.dark_patterns|length }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Recommended Action</div>
+      <div style="font-weight:700; margin-top:0.4rem;">{{ analysis_result.recommended_action }}</div>
+      <div class="muted" style="font-size:0.78rem;">{{ analysis_result.analysis_mode }}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Plain-English Summary</h3>
+    <p>{{ analysis_result.summary }}</p>
+    {% if analysis_result.llm_note %}
+      <p class="muted" style="font-size:0.84rem;">Note: {{ analysis_result.llm_note }}</p>
+    {% endif %}
+
+    <div class="grid-2" style="margin-top: 1rem;">
+      <div>
+        <h4>Data Collected</h4>
+        <ul>
+          {% for item in analysis_result.data_collected %}
+            <li>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h4>Third-Party Sharing &amp; User Rights</h4>
+        <ul>
+          {% for item in analysis_result.third_party_sharing %}
+            <li>{{ item }}</li>
+          {% endfor %}
+          {% for item in analysis_result.user_rights %}
+            <li>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Dark Pattern Detector ({{ analysis_result.dark_patterns|length }})</h3>
+    {% if analysis_result.dark_patterns %}
+      {% for dp in analysis_result.dark_patterns %}
+        <div class="alert-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>{{ dp.pattern_name }}</strong>
+            <span class="badge badge-{{ dp.severity }}">{{ dp.severity }}</span>
+          </div>
+          <p style="margin:0.4rem 0;"><em>"{{ dp.evidence_quote }}"</em></p>
+          <p class="muted" style="margin:0.2rem 0;"><strong>Why it's risky:</strong> {{ dp.explanation }}</p>
+          <p class="muted" style="margin:0;"><strong>Recommendation:</strong> {{ dp.recommendation }}</p>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No manipulative consent dark patterns were detected in this text.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Clause-by-Clause ML Risk Classification</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Clause Text</th>
+          <th>ML Category</th>
+          <th>Risk Score</th>
+          <th>Confidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in analysis_result.clauses %}
+          <tr>
+            <td>{{ c.text }}</td>
+            <td><code>{{ c.category_label }}</code></td>
+            <td><strong>{{ c.risk_score }}/100</strong></td>
+            <td>{{ c.confidence }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+
+{% if recent_analyses %}
+  <div class="card">
+    <h3>Your Recent Policy Analyses</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Policy Title</th>
+          <th>Score</th>
+          <th>Risk Level</th>
+          <th>Recommendation</th>
+          <th>Mode</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in recent_analyses %}
+          <tr>
+            <td>{{ item.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ item.policy_title }}</td>
+            <td><strong>{{ item.overall_risk_score }}/100</strong></td>
+            <td><span class="badge badge-{{ item.risk_level }}">{{ item.risk_level }}</span></td>
+            <td>{{ item.recommended_action }}</td>
+            <td class="muted">{{ item.analysis_mode }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

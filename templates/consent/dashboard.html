@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Consent Dashboard | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<h2>My Consent Dashboard</h2>
+<p class="muted">Review data-use purposes and grant, deny, or withdraw your consent at any time.</p>
+
+<div class="grid-4">
+  <div class="stat-card">
+    <div class="stat-label">Active Purposes</div>
+    <div class="stat-value">{{ total_purposes }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Granted</div>
+    <div class="stat-value" style="color: var(--success);">{{ counts.GRANTED }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Withdrawn / Denied</div>
+    <div class="stat-value" style="color: var(--warning);">{{ counts.WITHDRAWN|add:counts.DENIED }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Not Decided</div>
+    <div class="stat-value" style="color: var(--muted);">{{ counts.NOT_DECIDED }}</div>
+  </div>
+</div>
+
+{% if purpose_rows %}
+  <div class="grid-2">
+    {% for row in purpose_rows %}
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+          <div>
+            <h3 style="margin:0;">{{ row.purpose.title }}</h3>
+            <div class="muted" style="font-size:0.82rem;">Code: <code>{{ row.purpose.code }}</code> &bull; Category: {{ row.purpose.data_category }}</div>
+          </div>
+          <span class="badge badge-{{ row.status }}">{{ row.status_label }}</span>
+        </div>
+
+        <p style="margin: 0.75rem 0;">{{ row.purpose.description }}</p>
+
+        <div class="muted" style="font-size:0.84rem;">
+          Risk Level: <span class="badge badge-{{ row.purpose.risk_level }}">{{ row.purpose.risk_level }}</span>
+          &bull; Retention: <strong>{{ row.purpose.retention_period }}</strong>
+          {% if row.purpose.is_mandatory %}&bull; <strong>Essential</strong>{% endif %}
+        </div>
+
+        {% if row.record %}
+          <div class="muted" style="font-size:0.82rem; margin-top:0.5rem;">
+            {% if row.record.decided_at %}Last decided: {{ row.record.decided_at|date:"Y-m-d H:i" }}{% endif %}
+            {% if row.record.withdrawn_at %} &bull; Withdrawn: {{ row.record.withdrawn_at|date:"Y-m-d H:i" }}{% endif %}
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'consent:action' row.purpose.id %}" style="margin-top: 0.85rem;">
+          {% csrf_token %}
+          <input type="text" name="reason" placeholder="Optional note/reason for your decision" style="margin-bottom:0.5rem;" />
+          <div class="purpose-actions">
+            <button type="submit" name="action" value="GRANT" class="btn btn-success btn-sm">Grant Consent</button>
+            <button type="submit" name="action" value="DENY" class="btn btn-danger btn-sm">Deny</button>
+            {% if row.status == "GRANTED" %}
+              <button type="submit" name="action" value="WITHDRAW" class="btn btn-warning btn-sm">Withdraw Consent</button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card">
+    <p>No active consent purposes found. Ask an administrator to add consent purposes or run <code>python manage.py seed_icm</code>.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Consent History | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>My Consent Decision History</h2>
+  <p class="muted">Chronological record of all consent grants, denials, and withdrawals (SRS FR-08).</p>
+
+  {% if history %}
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Purpose</th>
+          <th>Previous Status</th>
+          <th>New Status</th>
+          <th>Reason / Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in history %}
+          <tr>
+            <td>{{ entry.changed_at|date:"Y-m-d H:i:s" }}</td>
+            <td><strong>{{ entry.purpose.title }}</strong><br /><span class="muted"><code>{{ entry.purpose.code }}</code></span></td>
+            <td><span class="badge badge-{{ entry.previous_status }}">{{ entry.previous_status }}</span></td>
+            <td><span class="badge badge-{{ entry.new_status }}">{{ entry.new_status }}</span></td>
+            <td>{{ entry.reason|default:"-" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">You haven't made any consent decisions yet. Visit the <a href="{% url 'consent:dashboard' %}">Consent Dashboard</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

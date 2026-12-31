@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}All Consent Records | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>All User Consent Records (FR-12)</h2>
+  <form method="get" style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end; margin-bottom:1rem;">
+    <div style="min-width:180px;">
+      <label for="status">Filter by Status</label>
+      <select name="status" id="status" style="margin:0;">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width:200px;">
+      <label for="purpose">Filter by Purpose</label>
+      <select name="purpose" id="purpose" style="margin:0;">
+        <option value="">All Purposes</option>
+        {% for p in purposes %}
+          <option value="{{ p.code }}" {% if purpose_filter == p.code %}selected{% endif %}>{{ p.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Apply Filter</button>
+    <a href="{% url 'admin_panel:records' %}" class="btn btn-secondary">Reset</a>
+  </form>
+
+  {% if records %}
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Purpose</th>
+          <th>Status</th>
+          <th>Decided At</th>
+          <th>Withdrawn At</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td><strong>{{ rec.user.username }}</strong><br /><span class="muted">{{ rec.user.email }}</span></td>
+            <td>{{ rec.purpose.title }}<br /><code>{{ rec.purpose.code }}</code></td>
+            <td><span class="badge badge-{{ rec.status }}">{{ rec.get_status_display }}</span></td>
+            <td>{{ rec.decided_at|date:"Y-m-d H:i"|default:"-" }}</td>
+            <td>{{ rec.withdrawn_at|date:"Y-m-d H:i"|default:"-" }}</td>
+            <td>{{ rec.notes|default:"-" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No matching consent records found.</p>
+  {% endif %}
+</div>
+{% endblock %}

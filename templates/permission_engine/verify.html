@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Permission Engine | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <h2>Permission Engine (FR-09)</h2>
+    <p class="muted">
+      Simulate an application or organization requesting access to personal data for a specific purpose.
+      The engine verifies consent status and runs ML risk classification on the request context.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      {% if user.is_admin_role %}
+        <label for="target_user_id">Target User</label>
+        <select name="target_user_id" id="target_user_id">
+          {% for u in selectable_users %}
+            <option value="{{ u.id }}" {% if u.id == selected_user_id %}selected{% endif %}>
+              {{ u.username }} ({{ u.role }})
+            </option>
+          {% endfor %}
+        </select>
+      {% endif %}
+
+      <label for="purpose_code">Requested Data-Use Purpose</label>
+      <select name="purpose_code" id="purpose_code" required>
+        <option value="">-- Select Purpose --</option>
+        {% for p in purposes %}
+          <option value="{{ p.code }}" {% if p.code == selected_purpose_code %}selected{% endif %}>
+            {{ p.title }} ({{ p.code }})
+          </option>
+        {% endfor %}
+      </select>
+
+      <label for="request_context">Data-Use Request Description (Optional ML Context Check)</label>
+      <textarea
+        name="request_context"
+        id="request_context"
+        rows="4"
+        placeholder="e.g., Export user browsing profile to external advertising partner network for retargeting."
+      >{{ request_context }}</textarea>
+
+      <button type="submit" class="btn btn-primary">Verify Permission</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Verification Verdict</h3>
+    {% if decision %}
+      <div style="margin-bottom: 1rem;">
+        {% if decision.allowed %}
+          <span class="badge badge-GRANTED" style="font-size: 1rem; padding: 0.4rem 0.9rem;">ALLOWED</span>
+        {% else %}
+          <span class="badge badge-DENIED" style="font-size: 1rem; padding: 0.4rem 0.9rem;">DENIED</span>
+        {% endif %}
+      </div>
+
+      <p><strong>Purpose:</strong> {{ decision.purpose_title }} (<code>{{ decision.purpose_code }}</code>)</p>
+      <p><strong>Current Consent Status:</strong> <span class="badge badge-{{ decision.consent_status }}">{{ decision.consent_status_label }}</span></p>
+      <p><strong>Reason:</strong> {{ decision.reason }}</p>
+      <p>
+        <strong>ML Context Risk Assessment:</strong>
+        {{ decision.ml_risk_score }}/100 (<code>{{ decision.ml_category }}</code>)
+      </p>
+
+      {% if decision.warnings %}
+        <div class="alert-box">
+          <strong>AI/ML Risk Warnings:</strong>
+          <ul style="margin: 0.4rem 0 0 1.2rem; padding: 0;">
+            {% for w in decision.warnings %}
+              <li>{{ w }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      <p class="muted" style="font-size: 0.84rem;">This verification event was automatically recorded in the Audit Log.</p>
+    {% else %}
+      <p class="muted">Submit a purpose on the left to test the automated Permission Engine.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Manage Purposes | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <h2>Create Consent Purpose</h2>
+    <p class="muted">Define a new data-use purpose for users to review and manage (SRS Objective 8).</p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div style="color: var(--danger); font-size:0.85rem;">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Add Consent Purpose</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Existing Consent Purposes</h2>
+    {% if purposes %}
+      <table>
+        <thead>
+          <tr>
+            <th>Title / Code</th>
+            <th>Risk</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in purposes %}
+            <tr>
+              <td>
+                <strong>{{ p.title }}</strong><br />
+                <code>{{ p.code }}</code> &bull; <span class="muted">{{ p.retention_period }}</span>
+              </td>
+              <td><span class="badge badge-{{ p.risk_level }}">{{ p.risk_level }}</span></td>
+              <td>{% if p.is_active %}Active{% else %}Inactive{% endif %}</td>
+              <td>
+                <form method="post" action="{% url 'admin_panel:toggle_purpose' p.id %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-secondary btn-sm">
+                    {% if p.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No purposes defined yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

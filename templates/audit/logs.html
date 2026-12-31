@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}My Audit Logs | Intelligent Consent Manager{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>My Audit Trail</h2>
+  <p class="muted">Immutable audit records of your login, consent changes, policy analyses, and permission checks (SRS FR-10).</p>
+
+  {% if logs %}
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Action</th>
+          <th>Resource</th>
+          <th>Status</th>
+          <th>Details</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td>{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+            <td><code>{{ log.action }}</code></td>
+            <td>{{ log.resource }}</td>
+            <td><span class="badge badge-{{ log.status }}">{{ log.status }}</span></td>
+            <td>{{ log.details }}</td>
+            <td class="muted">{{ log.ip_address|default:"-" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No audit events recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
